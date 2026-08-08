@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Quest: The Number Kingdom</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --secondary-color: #f5a623;
+            --accent-color: #7ed321;
+            --bg-color: #1a1a2e;
+            --card-bg: #16213e;
+            --text-color: #ffffff;
+            --text-muted: #8e9aaf;
+            --correct-color: #2ecc71;
+            --wrong-color: #e74c3c;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background-image: radial-gradient(#2a2a4a 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5), 0 0 15px rgba(74, 144, 226, 0.3);
+            border: 2px solid #283747;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Top Header Navigation / Stats */
+        .header {
+            background: rgba(15, 23, 42, 0.8);
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #283747;
+        }
+
+        .logo {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--secondary-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+        }
+
+        .stat-badge {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        /* Screen Management */
+        .screen {
+            display: none;
+            padding: 30px 25px;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Home Screen */
+        .home-screen {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .home-title {
+            font-size: 38px;
+            color: #fff;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(74, 144, 226, 0.5);
+        }
+
+        .home-subtitle {
+            color: var(--text-muted);
+            font-size: 16px;
+            margin-bottom: 30px;
+        }
+
+        .world-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .world-card {
+            background: #1f293d;
+            border: 2px solid #334155;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .world-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary-color);
+            box-shadow: 0 8px 20px rgba(74, 144, 226, 0.3);
+        }
+
+        .world-card.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: grayscale(0.8);
+        }
+
+        .world-card.locked:hover {
+            transform: none;
+            border-color: #334155;
+            box-shadow: none;
+        }
+
+        .world-badge {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            background: var(--primary-color);
+            color: #fff;
+            padding: 3px 8px;
+            border-radius: 6px;
+            display: inline-block;
+            margin-bottom: 8px;
+        }
+
+        .world-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .world-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        /* Gameplay Area */
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .progress-bar-container {
+            flex-grow: 1;
+            height: 12px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            margin: 0 15px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+
+        .question-card {
+            background: #1e293b;
+            border-radius: 16px;
+            padding: 35px 20px;
+            text-align: center;
+            border: 1px solid #334155;
+            margin-bottom: 25px;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .question-text {
+            font-size: 32px;
+            font-weight: 800;
+            color: #ffffff;
+            letter-spacing: 2px;
+        }
+
+        .visual-helpers {
+            margin-top: 15px;
+            font-size: 24px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .option-btn {
+            background: #0f172a;
+            border: 2px solid #334155;
+            color: #ffffff;
+            padding: 18px;
+            border-radius: 12px;
+            font-size: 22px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            outline: none;
+        }
+
+        .option-btn:hover {
+            background: #1e293b;
+            border-color: var(--primary-color);
+            transform: scale(1.02);
+        }
+
+        .option-btn.correct {
+            background: var(--correct-color) !important;
+            border-color: var(--correct-color) !important;
+            animation: pulse 0.5s;
+        }
+
+        .option-btn.wrong {
+            background: var(--wrong-color) !important;
+            border-color: var(--wrong-color) !important;
+            animation: shake 0.4s;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        /* Controls / Actions */
+        .btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: 700;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #334155;
+        }
+
+        /* Result Screen */
+        .result-card {
+            text-align: center;
+            padding: 30px 10px;
+        }
+
+        .result-icon {
+            font-size: 60px;
+            margin-bottom: 15px;
+        }
+
+        .result-title {
+            font-size: 28px;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        .result-stats {
+            margin: 25px 0;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .result-stat-item {
+            background: #1e293b;
+            padding: 15px 25px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+        }
+
+        .result-stat-val {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--secondary-color);
+        }
+
+        .result-stat-lbl {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+            .question-text {
+                font-size: 24px;
+            }
+            .header {
+                padding: 12px 15px;
+            }
+            .logo {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <!-- Header Bar -->
+        <div class="header">
+            <div class="logo">
+                <span>⚔️</span> Math Quest
+            </div>
+            <div class="stats">
+                <div class="stat-badge">
+                    <span>⭐</span> <span id="score">0</span>
+                </div>
+                <div class="stat-badge">
+                    <span>❤️</span> <span id="lives">3</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 1: Home / World Selection -->
+        <div id="screen-home" class="screen active home-screen">
+            <h1 class="home-title">গণিত অ্যাডভেঞ্চার</h1>
+            <p class="home-subtitle">তোমার পছন্দের ওয়ার্ল্ড সিলেক্ট করে গণিত জয় করো!</p>
+
+            <div class="world-grid">
+                <!-- World 1 -->
+                <div class="world-card" onclick="startGame(1)">
+                    <span class="world-badge">Class 1-2</span>
+                    <div class="world-title">🌳 কাউন্টিং ফরেস্ট</div>
+                    <div class="world-desc">সহজ যোগ ও বিয়োগ সমাধান করে বনে এগিয়ে যাও।</div>
+                </div>
+
+                <!-- World 2 -->
+                <div class="world-card" onclick="startGame(2)">
+                    <span class="world-badge">Class 3</span>
+                    <div class="world-title">🏰 নামতা দুর্গ</div>
+                    <div class="world-desc">গুণের সঠিক চাবি দিয়ে দুর্গের তালা খোলো।</div>
+                </div>
+
+                <!-- World 3 -->
+                <div class="world-card" onclick="startGame(3)">
+                    <span class="world-badge">Class 4</span>
+                    <div class="world-title">🏜️ ভাগ মরুভূমি</div>
+                    <div class="world-desc">সমান ভাগে খাবার বন্টন করে মরুভূমি পার হও।</div>
+                </div>
+
+                <!-- World 4 -->
+                <div class="world-card" onclick="startGame(4)">
+                    <span class="world-badge">Class 5</span>
+                    <div class="world-title">🧩 ভগ্নাংশ রাজ্য</div>
+                    <div class="world-desc">ভগ্নাংশের জাদুকরী রূপ চিনে পরবর্তী ধাপে যাও।</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 2: Gameplay -->
+        <div id="screen-game" class="screen">
+            <div class="game-header">
+                <button class="btn btn-secondary" onclick="showHome()" style="padding: 6px 12px; font-size: 13px;">🏠 হোম</button>
+                <div class="progress-bar-container">
+                    <div id="progress-bar" class="progress-bar"></div>
+                </div>
+                <div style="font-weight: bold; font-size: 14px;" id="question-count">১/৫</div>
+            </div>
+
+            <div class="question-card">
+                <div id="question-text" class="question-text">৫ + ৩ = ?</div>
+                <div id="visual-helpers" class="visual-helpers"></div>
+            </div>
+
+            <div id="options-grid" class="options-grid">
+                <!-- Dynamic Options -->
+            </div>
+        </div>
+
+        <!-- SCREEN 3: Result Screen -->
+        <div id="screen-result" class="screen result-card">
+            <div id="result-icon" class="result-icon">🏆</div>
+            <h2 id="result-title" class="result-title">দারুণ খেলেছো!</h2>
+            <p id="result-desc" style="color: var(--text-muted);">তুমি সবকটি গণিত সঠিকভাবে সমাধান করেছো!</p>
+
+            <div class="result-stats">
+                <div class="result-stat-item">
+                    <div id="res-score" class="result-stat-val">৫০</div>
+                    <div class="result-stat-lbl">মোট পয়েন্ট</div>
+                </div>
+                <div class="result-stat-item">
+                    <div id="res-accuracy" class="result-stat-val">১০০%</div>
+                    <div class="result-stat-lbl">সঠিকতা</div>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: center; gap: 15px; margin-top: 20px;">
+                <button class="btn btn-secondary" onclick="showHome()">🏠 হোমে ফিরে যাও</button>
+                <button class="btn" onclick="restartWorld()">🔄 আবার খেলো</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game State Variables
+        let currentWorld = 1;
+        let score = 0;
+        let lives = 3;
+        let currentQuestionIndex = 0;
+        let questions = [];
+        let totalQuestions = 5;
+        let correctAnswersCount = 0;
+
+        // Number translation helper for Bengali digits
+        const bnNumbers = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+        function toBnNum(num) {
+            return num.toString().split('').map(digit => bnNumbers[parseInt(digit)] !== undefined ? bnNumbers[parseInt(digit)] : digit).join('');
+        }
+
+        // Questions Generator per World
+        function generateQuestions(world) {
+            let generated = [];
+            for (let i = 0; i < totalQuestions; i++) {
+                let q = {};
+                if (world === 1) {
+                    // Addition / Subtraction (Class 1-2)
+                    let isAdd = Math.random() > 0.4;
+                    if (isAdd) {
+                        let a = Math.floor(Math.random() * 8) + 1;
+                        let b = Math.floor(Math.random() * 8) + 1;
+                        q.text = `${toBnNum(a)} + ${toBnNum(b)} = ?`;
+                        q.answer = a + b;
+                        q.visual = '🍎'.repeat(a) + '  +  ' + '🍏'.repeat(b);
+                    } else {
+                        let a = Math.floor(Math.random() * 8) + 4;
+                        let b = Math.floor(Math.random() * a) + 1;
+                        q.text = `${toBnNum(a)} - ${toBnNum(b)} = ?`;
+                        q.answer = a - b;
+                        q.visual = '⭐'.repeat(a) + `  (-${toBnNum(b)})`;
+                    }
+                } else if (world === 2) {
+                    // Multiplication (Class 3)
+                    let a = Math.floor(Math.random() * 8) + 2;
+                    let b = Math.floor(Math.random() * 8) + 1;
+                    q.text = `${toBnNum(a)} × ${toBnNum(b)} = ?`;
+                    q.answer = a * b;
+                    q.visual = `🔑 ${toBnNum(a)} এর নামতা ${toBnNum(b)} বার গণনা করো`;
+                } else if (world === 3) {
+                    // Division (Class 4)
+                    let b = Math.floor(Math.random() * 5) + 2;
+                    let ans = Math.floor(Math.random() * 6) + 1;
+                    let a = b * ans;
+                    q.text = `${toBnNum(a)} ÷ ${toBnNum(b)} = ?`;
+                    q.answer = ans;
+                    q.visual = `🐫 ${toBnNum(a)} টি জিনিস ${toBnNum(b)} জনের মধ্যে ভাগ করো`;
+                } else if (world === 4) {
+                    // Fractions (Class 5)
+                    let optionsFractions = [
+                        { text: "১/২ এর সমান কোনটি?", ans: "২/৪", options: ["২/৪", "১/৩", "৩/৪", "২/৫"] },
+                        { text: "১/৪ + ১/৪ = ?", ans: "১/২", options: ["১/২", "২/৮", "১/৪", "২/২"] },
+                        { text: "কোনটি বৃহত্তম ভগ্নাংশ?", ans: "৩/৪", options: ["৩/৪", "১/৪", "২/৪", "১/২"] },
+                        { text: "৩/৫ - ১/৫ = ?", ans: "২/৫", options: ["২/৫", "১/৫", "৪/৫", "৩/১০"] }
+                    ];
+                    let pick = optionsFractions[Math.floor(Math.random() * optionsFractions.length)];
+                    q.text = pick.text;
+                    q.answer = pick.ans;
+                    q.options = pick.options;
+                    q.isFraction = true;
+                }
+
+                // Generate Options if not pre-set
+                if (!q.isFraction) {
+                    let ans = q.answer;
+                    let opts = new Set([ans]);
+                    while (opts.size < 4) {
+                        let wrong = ans + (Math.floor(Math.random() * 7) - 3);
+                        if (wrong >= 0 && wrong !== ans) opts.add(wrong);
+                    }
+                    q.options = Array.from(opts).sort(() => Math.random() - 0.5).map(n => toBnNum(n));
+                    q.answer = toBnNum(ans);
+                } else {
+                    q.options = q.options.sort(() => Math.random() - 0.5);
+                }
+
+                generated.push(q);
+            }
+            return generated;
+        }
+
+        // Navigation Functions
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function showHome() {
+            showScreen('screen-home');
+        }
+
+        function startGame(worldNum) {
+            currentWorld = worldNum;
+            score = 0;
+            lives = 3;
+            currentQuestionIndex = 0;
+            correctAnswersCount = 0;
+            questions = generateQuestions(worldNum);
+            
+            updateHeaderStats();
+            showScreen('screen-game');
+            loadQuestion();
+        }
+
+        function restartWorld() {
+            startGame(currentWorld);
+        }
+
+        function updateHeaderStats() {
+            document.getElementById('score').innerText = toBnNum(score);
+            document.getElementById('lives').innerText = lives > 0 ? '❤️'.repeat(lives) : '💔';
+        }
+
+        // Render Current Question
+        function loadQuestion() {
+            if (currentQuestionIndex >= totalQuestions || lives <= 0) {
+                endGame();
+                return;
+            }
+
+            let q = questions[currentQuestionIndex];
+            
+            // Progress Bar & Count
+            let progressPercent = ((currentQuestionIndex) / totalQuestions) * 100;
+            document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+            document.getElementById('question-count').innerText = `${toBnNum(currentQuestionIndex + 1)}/${toBnNum(totalQuestions)}`;
+
+            // Set Content
+            document.getElementById('question-text').innerText = q.text;
+            document.getElementById('visual-helpers').innerText = q.visual || '';
+
+            // Options
+            let optionsGrid = document.getElementById('options-grid');
+            optionsGrid.innerHTML = '';
+
+            q.options.forEach(option => {
+                let btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = option;
+                btn.onclick = () => handleAnswer(option, btn);
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        // Handle Answer Selection
+        function handleAnswer(selectedOption, buttonEl) {
+            let q = questions[currentQuestionIndex];
+            let allButtons = document.querySelectorAll('.option-btn');
+            allButtons.forEach(btn => btn.disabled = true); // Disable multi-clicks
+
+            if (selectedOption === q.answer) {
+                buttonEl.classList.add('correct');
+                score += 10;
+                correctAnswersCount++;
+                updateHeaderStats();
+
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    loadQuestion();
+                }, 1000);
+            } else {
+                buttonEl.classList.add('wrong');
+                lives--;
+                updateHeaderStats();
+
+                // Highlight correct button
+                allButtons.forEach(btn => {
+                    if (btn.innerText === q.answer) btn.classList.add('correct');
+                });
+
+                setTimeout(() => {
+                    if (lives <= 0) {
+                        endGame();
+                    } else {
+                        currentQuestionIndex++;
+                        loadQuestion();
+                    }
+                }, 1200);
+            }
+        }
+
+        // End Game Function
+        function endGame() {
+            showScreen('screen-result');
+
+            let accuracy = Math.round((correctAnswersCount / totalQuestions) * 100);
+            document.getElementById('res-score').innerText = toBnNum(score);
+            document.getElementById('res-accuracy').innerText = `${toBnNum(accuracy)}%`;
+
+            let icon = document.getElementById('result-icon');
+            let title = document.getElementById('result-title');
+            let desc = document.getElementById('result-desc');
+
+            if (lives <= 0) {
+                icon.innerText = '💔';
+                title.innerText = 'গেম ওভার!';
+                desc.innerText = 'হাল ছেড়ো না! আরেকবার চেষ্টা করে দেখো।';
+            } else if (accuracy >= 80) {
+                icon.innerText = '🏆';
+                title.innerText = 'অসাধারণ বিজয়!';
+                desc.innerText = 'তুমি চমৎকারভাবে সব প্রশ্নের উত্তর দিয়েছো!';
+            } else {
+                icon.innerText = '🌟';
+                title.innerText = 'ভাল চেষ্টা!';
+                desc.innerText = 'আরেকটু মনোযোগ দিলে ১০০% নম্বর পাবে!';
+            }
+        }
+    </script>
+</body>
+</html>
